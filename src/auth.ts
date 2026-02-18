@@ -9,6 +9,7 @@ declare module "next-auth" {
       email?: string | null;
       role?: string;
     };
+    token?: string;
   }
   interface User {
     token: string;
@@ -33,7 +34,10 @@ declare module "next-auth/jwt" {
 
 export const authOptions: NextAuthOptions = {
   pages: {
-    signIn: "/Login",
+    signIn: "/login", 
+  },
+  session: {
+    strategy: "jwt",
   },
   callbacks: {
     async jwt({ token, user }) {
@@ -46,6 +50,7 @@ export const authOptions: NextAuthOptions = {
     async session({ session, token }) {
       if (token.user) {
         session.user = token.user;
+        session.token = token.token; 
       }
       return session;
     },
@@ -70,20 +75,18 @@ export const authOptions: NextAuthOptions = {
 
           const data = await response.json();
 
-          if (!response.ok) return null;
-
-    
-          const decoded = jwtDecode<{ id: string }>(data.token);
-
-          return {
-            id: decoded.id || "1",
-            token: data.token,
-            user: {
-              name: data.user.name,
-              email: data.user.email,
-              role: data.user.role,
-            },
-          };
+      
+          if (response.ok && data.message === "success") {
+             const decoded = jwtDecode<{ id: string }>(data.token);
+             return {
+                id: decoded.id || "1",
+                token: data.token,
+                user: data.user,
+             };
+          }
+          
+          
+          return null; 
         } catch (error) {
           console.error("Auth Error:", error);
           return null;
